@@ -25,7 +25,7 @@ async def lifespan(app: FastAPI):
     # When the app boots up, we want to make sure the database is ready before
     # we start accepting requests. setup_database() handles creating the schema
     # and importing the CSV files if they haven't been loaded yet.
-    logger.info("Starting up — initialising database ...")
+    logger.info("Starting up. Initialising database ...")
     setup_database()
     logger.info("Ready. API is live on port 8080.")
     yield
@@ -90,7 +90,7 @@ def kyc_funnel():
 
 @app.get("/analytics/failure-rates")
 def failure_rates():
-    """Returns the failure rate per product, sorted highest to lowest. PENDING events are excluded."""
+    """Returns the failure rate per product sorted highest to lowest. PENDING events are excluded."""
     try:
         return get_failure_rates()
     except Exception as exc:

@@ -9,9 +9,9 @@ logger = logging.getLogger(__name__)
 def get_top_merchant() -> dict:
     """
     This function finds the merchant with the highest cumulative transaction amount
-    across all products. Obviously we only count SUCCESS events here because FAILED
-    and PENDING events represent money that never actually moved, so including them
-    would give a misleading picture of who's actually doing the most business.
+    across all products. We only count SUCCESS events here because FAILED and PENDING
+    events represent money that never actually moved, so including them would give
+    a misleading picture of who is actually doing the most business.
     """
     sql = """
         SELECT merchant_id, SUM(amount) AS total_volume
@@ -21,16 +21,16 @@ def get_top_merchant() -> dict:
         ORDER BY total_volume DESC
         LIMIT 1
     """
-    with get_connection() as conn:
-        with conn.cursor() as cur:
-            cur.execute(sql)
-            row = cur.fetchone()
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(sql)
+            row = cursor.fetchone()
 
     if not row:
         return {}
 
     return {
-        "merchant_id":  row[0],
+        "merchant_id": row[0],
         "total_volume": float(round(Decimal(str(row[1])), 2)),
     }
 
@@ -38,9 +38,9 @@ def get_top_merchant() -> dict:
 def get_monthly_active_merchants() -> dict:
     """
     This function counts how many unique merchants had at least one successful
-    event in each calendar month. We only look at rows where event_timestamp is
-    not NULL because there's no way to assign a month to a row without a timestamp,
-    so including those rows would just make the counts inaccurate.
+    event in each calendar month. We filter out rows where event_timestamp is NULL
+    because there is no way to assign a month to a row without a valid timestamp,
+    so including those would just make the counts inaccurate.
     """
     sql = """
         SELECT TO_CHAR(event_timestamp, 'YYYY-MM') AS month,
@@ -51,10 +51,10 @@ def get_monthly_active_merchants() -> dict:
         GROUP BY month
         ORDER BY month
     """
-    with get_connection() as conn:
-        with conn.cursor() as cur:
-            cur.execute(sql)
-            rows = cur.fetchall()
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(sql)
+            rows = cursor.fetchall()
 
     return {row[0]: row[1] for row in rows}
 
@@ -62,9 +62,9 @@ def get_monthly_active_merchants() -> dict:
 def get_product_adoption() -> dict:
     """
     This function returns how many unique merchants used each product, sorted from
-    most to least adopted. We count all statuses here, not just successes, because
-    the point of this metric is to measure reach. If a merchant tried to use a
-    product, they've adopted it regardless of whether that specific attempt worked.
+    most to least adopted. We count all statuses here not just successes, because
+    the whole point of this metric is to measure reach. If a merchant tried to use
+    a product they have adopted it regardless of whether that attempt succeeded.
     """
     sql = """
         SELECT product, COUNT(DISTINCT merchant_id) AS merchant_count
@@ -72,20 +72,20 @@ def get_product_adoption() -> dict:
         GROUP BY product
         ORDER BY merchant_count DESC
     """
-    with get_connection() as conn:
-        with conn.cursor() as cur:
-            cur.execute(sql)
-            rows = cur.fetchall()
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(sql)
+            rows = cursor.fetchall()
 
     return {row[0]: row[1] for row in rows}
 
 
 def get_kyc_funnel() -> dict:
     """
-    This function returns the KYC conversion funnel across three stages: document
-    submission, verification, and tier upgrade. We only count successful events at
-    each stage because a document submission that failed shouldn't count as
-    'submitted' from a funnel perspective since the merchant hasn't actually progressed.
+    This function returns the KYC conversion funnel across three stages which are
+    document submission, verification, and tier upgrade. We only count successful
+    events at each stage because a document submission that failed should not count
+    as submitted from a funnel perspective since the merchant has not actually progressed.
     """
     sql = """
         SELECT event_type, COUNT(DISTINCT merchant_id) AS cnt
@@ -95,15 +95,15 @@ def get_kyc_funnel() -> dict:
         AND event_type IN ('DOCUMENT_SUBMITTED', 'VERIFICATION_COMPLETED', 'TIER_UPGRADE')
         GROUP BY event_type
     """
-    with get_connection() as conn:
-        with conn.cursor() as cur:
-            cur.execute(sql)
-            rows = cur.fetchall()
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(sql)
+            rows = cursor.fetchall()
 
     counts = {row[0]: row[1] for row in rows}
 
-    # We use .get() with a default of 0 so that if a stage has no data at all
-    # we still return it in the response rather than leaving it out entirely.
+    # Using .get() with a default of 0 so that if a stage has no data we still
+    # return it in the response rather than leaving the key out entirely.
     return {
         "documents_submitted": counts.get("DOCUMENT_SUBMITTED", 0),
         "verifications_completed": counts.get("VERIFICATION_COMPLETED", 0),
@@ -113,10 +113,10 @@ def get_kyc_funnel() -> dict:
 
 def get_failure_rates() -> list:
     """
-    This function calculates the failure rate per product as:
+    This function calculates the failure rate per product using the formula:
     FAILED / (SUCCESS + FAILED) * 100.
 
-    We exclude PENDING events because those transactions are not finished yet, 
+    We exclude PENDING events because those transactions are not finished yet,
     so counting them as failures would make the failure rate look higher than it really is.
 
     The NULLIF in the denominator is just a safety measure to avoid division
@@ -135,15 +135,12 @@ def get_failure_rates() -> list:
         GROUP BY product
         ORDER BY failure_rate DESC
     """
-    with get_connection() as conn:
-        with conn.cursor() as cur:
-            cur.execute(sql)
-            rows = cur.fetchall()
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(sql)
+            rows = cursor.fetchall()
 
     return [
-        {
-            "product":      row[0],
-            "failure_rate": float(row[1]) if row[1] is not None else 0.0,
-        }
+        {"product": row[0], "failure_rate": float(row[1]) if row[1] is not None else 0.0}
         for row in rows
     ]
