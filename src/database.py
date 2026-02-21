@@ -56,7 +56,7 @@ CREATE INDEX IF NOT EXISTS idx_product_status ON merchant_activities (product, s
 VALID_PRODUCTS = {"POS", "AIRTIME", "BILLS", "CARD_PAYMENT", "SAVINGS", "MONIEBOOK", "KYC"}
 VALID_STATUSES = {"SUCCESS", "FAILED", "PENDING"}
 VALID_CHANNELS = {"POS", "APP", "USSD", "WEB", "OFFLINE"}
-VALID_TIERS    = {"STARTER", "VERIFIED", "PREMIUM"}
+VALID_TIERS = {"STARTER", "VERIFIED", "PREMIUM"}
 
 
 def _parse_row(row: dict) -> tuple | None:
@@ -74,14 +74,14 @@ def _parse_row(row: dict) -> tuple | None:
     fields aren't critical for most of the queries we're running.
     """
     try:
-        event_id    = row.get("event_id", "").strip()
+        event_id = row.get("event_id", "").strip()
         merchant_id = row.get("merchant_id", "").strip()
-        product     = row.get("product", "").strip().upper()
-        status      = row.get("status", "").strip().upper()
-        event_type  = row.get("event_type", "").strip().upper()
-        channel     = row.get("channel", "").strip().upper()
-        tier        = row.get("merchant_tier", "").strip().upper()
-        region      = row.get("region", "").strip()
+        product = row.get("product", "").strip().upper()
+        status = row.get("status", "").strip().upper()
+        event_type = row.get("event_type", "").strip().upper()
+        channel = row.get("channel", "").strip().upper()
+        tier = row.get("merchant_tier", "").strip().upper()
+        region = row.get("region", "").strip()
 
         if not event_id or not merchant_id:
             return None

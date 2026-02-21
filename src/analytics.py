@@ -14,13 +14,12 @@ def get_top_merchant() -> dict:
     would give a misleading picture of who's actually doing the most business.
     """
     sql = """
-        SELECT merchant_id,
-               SUM(amount) AS total_volume
-        FROM   merchant_activities
-        WHERE  status = 'SUCCESS'
-        GROUP  BY merchant_id
-        ORDER  BY total_volume DESC
-        LIMIT  1
+        SELECT merchant_id, SUM(amount) AS total_volume
+        FROM merchant_activities
+        WHERE status = 'SUCCESS'
+        GROUP BY merchant_id
+        ORDER BY total_volume DESC
+        LIMIT 1
     """
     with get_connection() as conn:
         with conn.cursor() as cur:
@@ -45,12 +44,12 @@ def get_monthly_active_merchants() -> dict:
     """
     sql = """
         SELECT TO_CHAR(event_timestamp, 'YYYY-MM') AS month,
-               COUNT(DISTINCT merchant_id)          AS active_merchants
-        FROM   merchant_activities
-        WHERE  status          = 'SUCCESS'
-          AND  event_timestamp IS NOT NULL
-        GROUP  BY month
-        ORDER  BY month
+               COUNT(DISTINCT merchant_id) AS active_merchants
+        FROM merchant_activities
+        WHERE status = 'SUCCESS'
+        AND event_timestamp IS NOT NULL
+        GROUP BY month
+        ORDER BY month
     """
     with get_connection() as conn:
         with conn.cursor() as cur:
@@ -68,11 +67,10 @@ def get_product_adoption() -> dict:
     product, they've adopted it regardless of whether that specific attempt worked.
     """
     sql = """
-        SELECT product,
-               COUNT(DISTINCT merchant_id) AS merchant_count
-        FROM   merchant_activities
-        GROUP  BY product
-        ORDER  BY merchant_count DESC
+        SELECT product, COUNT(DISTINCT merchant_id) AS merchant_count
+        FROM merchant_activities
+        GROUP BY product
+        ORDER BY merchant_count DESC
     """
     with get_connection() as conn:
         with conn.cursor() as cur:
@@ -90,13 +88,12 @@ def get_kyc_funnel() -> dict:
     'submitted' from a funnel perspective since the merchant hasn't actually progressed.
     """
     sql = """
-        SELECT event_type,
-               COUNT(DISTINCT merchant_id) AS cnt
-        FROM   merchant_activities
-        WHERE  product    = 'KYC'
-          AND  status     = 'SUCCESS'
-          AND  event_type IN ('DOCUMENT_SUBMITTED', 'VERIFICATION_COMPLETED', 'TIER_UPGRADE')
-        GROUP  BY event_type
+        SELECT event_type, COUNT(DISTINCT merchant_id) AS cnt
+        FROM merchant_activities
+        WHERE product = 'KYC'
+        AND status = 'SUCCESS'
+        AND event_type IN ('DOCUMENT_SUBMITTED', 'VERIFICATION_COMPLETED', 'TIER_UPGRADE')
+        GROUP BY event_type
     """
     with get_connection() as conn:
         with conn.cursor() as cur:
@@ -108,9 +105,9 @@ def get_kyc_funnel() -> dict:
     # We use .get() with a default of 0 so that if a stage has no data at all
     # we still return it in the response rather than leaving it out entirely.
     return {
-        "documents_submitted":     counts.get("DOCUMENT_SUBMITTED", 0),
+        "documents_submitted": counts.get("DOCUMENT_SUBMITTED", 0),
         "verifications_completed": counts.get("VERIFICATION_COMPLETED", 0),
-        "tier_upgrades":           counts.get("TIER_UPGRADE", 0),
+        "tier_upgrades": counts.get("TIER_UPGRADE", 0),
     }
 
 
@@ -129,17 +126,14 @@ def get_failure_rates() -> list:
         SELECT
             product,
             ROUND(
-                100.0
-                * SUM(CASE WHEN status = 'FAILED'  THEN 1 ELSE 0 END)
-                / NULLIF(
-                    SUM(CASE WHEN status IN ('SUCCESS', 'FAILED') THEN 1 ELSE 0 END),
-                  0),
+                100.0 * SUM(CASE WHEN status = 'FAILED' THEN 1 ELSE 0 END)
+                / NULLIF(SUM(CASE WHEN status IN ('SUCCESS', 'FAILED') THEN 1 ELSE 0 END), 0),
                 1
             ) AS failure_rate
-        FROM   merchant_activities
-        WHERE  status IN ('SUCCESS', 'FAILED')
-        GROUP  BY product
-        ORDER  BY failure_rate DESC
+        FROM merchant_activities
+        WHERE status IN ('SUCCESS', 'FAILED')
+        GROUP BY product
+        ORDER BY failure_rate DESC
     """
     with get_connection() as conn:
         with conn.cursor() as cur:
